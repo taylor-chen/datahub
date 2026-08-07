@@ -180,8 +180,18 @@ def run(
 ) -> None:
     """Ingest metadata into DataHub."""
 
-    # Initialize secret masking (before any logging)
-    initialize_secret_masking()
+    # Initialize secret masking (before any logging). Fail-loud: never
+    # proceed with secrets unmasked; show a clean click error instead of a
+    # raw traceback.
+    try:
+        initialize_secret_masking()
+    except RuntimeError as e:
+        click.echo(
+            f"Failed to initialize secret masking: {e}. Aborting to avoid "
+            "exposing secrets in logs.",
+            err=True,
+        )
+        sys.exit(1)
 
     def run_pipeline_to_completion(pipeline: Pipeline) -> int:
         logger.info("Starting metadata ingestion")
